@@ -68,9 +68,8 @@ async reward(){ const st = Game.state;
           <div class="camp-opt" data-a="rest">
             ${Icon.get('camp')}<h3>休　息</h3><p>恢复 ${heal} 点生命</p>
           </div>
-          <div class="camp-opt" data-a="forge">
-            ${Icon.get('hammer')}<h3>锻　造</h3><p>强化一张牌</p>
-          </div>
+          <div class="camp-opt" data-a="forge"> ${Icon.get('hammer')}<h3>锻 造</h3><p>强化一张牌</p> </div>
+<div class="camp-opt" data-a="purge"> ${Icon.get('flame')}<h3>净 化</h3><p>移除牌组中的一张牌</p> </div>
         </div>
       </div>`;
     UI.show('screen-camp');
@@ -82,8 +81,7 @@ async reward(){ const st = Game.state;
           S('heal');
           UI.toast('火光疗愈了伤口（+' + heal + '）');
           MapSys.finish();
-        } else {
-          const forgeable = st.deck.filter(c => !c.up);
+        } else if(el.dataset.a === 'forge'){ const forgeable = st.deck.filter(c => !c.up);
           if(!forgeable.length){
             UI.toast('牌组皆已锻造至极致 · 只能休息了');
             return;
@@ -92,10 +90,7 @@ async reward(){ const st = Game.state;
           this.select({
             title: '锻　造',
             cards: forgeable,
-            onPick: c => this.forgePreview(c), onCancel: () => this.camp() });
-        }
-      });
-    });
+            onPick: c => this.forgePreview(c), onCancel: () => this.camp() }); } else { if(st.deck.length <= 5){ UI.toast('火种尚微 · 牌组至少保留 5 张'); return; } S('click'); this.select({ title:'净 化', cards: st.deck.slice(), onPick: c => { st.deck.splice(st.deck.indexOf(c), 1); S('page'); UI.toast('已净化 · ' + CARDS[c.key].name + ' 离开牌组'); MapSys.finish(); }, onCancel: () => this.camp() }); } }); });
   },
 
   /* ---- 通用选卡 ---- */
@@ -135,7 +130,83 @@ async reward(){ const st = Game.state;
     el.addEventListener('pointerdown', e => { if(e.target === el) closeVault() });
     function closeVault(){ el.classList.remove('show'); el.innerHTML = '' }
   },
-
+/* ===== v1.7 灰市（商店节点）===== */
+shop(){
+  const st = Game.state;
+  const disc = (st.relics||[]).includes('scale') ? .75 : 1;
+  const P = n => Math.round(n * disc);
+  const cards = shuffle(POOL.slice()).slice(0,3).map(k => ({ key:k, up:false, p: P(CARDS[k].rarity === 'rare' ? ri(75,95) : ri(45,60)) }));
+  const owned = st.relics || [];
+  let tier = Math.random() < .2 ? 'rare' : 'regular';
+  let avail = Relics.tiers[tier].filter(id => !owned.includes(id));
+  if(!avail.length){ tier = tier === 'rare' ? 'regular' : 'rare'; avail = Relics.tiers[tier].filter(id => !owned.includes(id)); }
+  let relic = null, rp = 0, rid = null;
+  if(avail.length){ rid = pick(avail); relic = Relics.get(rid); rp = P(tier === 'rare' ? ri(160,200) : ri(110,140)); }
+  const dp = P(75);
+  $('#screen-shop').innerHTML = `
+    <div class="scr-wide">
+      <h2 class="rn-title">灰 市</h2>
+      <p class="rn-sub">废墟集市 · 只收现钱</p>
+      <div class="rn-gold">${Icon.get('coin')}<b id="shGold">${st.gold}</b><span>余烬金币</span></div>
+      <div class="sh-cards" id="shCards"></div>
+      <div class="sh-row">
+        ${relic ? `<div class="sh-item" id="shRelic"><span class="sh-ic">${Icon.get(relic.icon)}</span><div class="sh-txt"><b>遗物 · ${relic.name}</b><span>${relic.desc}</span></div><button class="btn primary sm" id="shRelicBuy">${rp} 金币</button></div>` : ''}
+        <div class="sh-item" id="shPurge"><span class="sh-ic">${Icon.get('flame')}</span><div class="sh-txt"><b>净化服务</b><span>从牌组中移除一张牌</span></div><button class="btn primary sm" id="shPurgeBuy">${dp} 金币</button></div>
+      </div>
+      <button class="btn ghost" id="shLeave">离 开</button>
+    </div>`;
+  UI.show('screen-shop'); S('page');
+  const goldEl = $('#shGold'), rc = $('#shCards');
+  const refresh = () => {
+    goldEl.textContent = st.gold;
+    [...rc.children].forEach(w => { if(w.dataset.sold !== '1') w.classList.toggle('cant', st.gold < +w.dataset.p); });
+  };
+  cards.forEach((c, i) => {
+    const w = document.createElement('div');
+    w.className = 'sh-card'; w.dataset.p = c.p;
+    w.style.animationDelay = (180 + i*90) + 'ms';
+    w.appendChild(cardEl(c));
+    const tag = document.createElement('div');
+    tag.className = 'sh-price'; tag.innerHTML = Icon.get('coin') + ' ' + c.p;
+    w.appendChild(tag);
+    onTap(w, () => {
+      if(w.dataset.sold === '1') return;
+      if(st.gold < c.p){ S('orb'); UI.toast('金币不足'); return; }
+      st.gold -= c.p; w.dataset.sold = '1'; w.classList.add('sold');
+      st.deck.push({ key:c.key, uid:UID++, up:false });
+      S('coin'); UI.toast('购得 · ' + CARDS[c.key].name);
+      refresh();
+    });
+    rc.appendChild(w);
+  });
+  if(relic){
+    let relicSold = false;
+    $('#shRelicBuy').addEventListener('pointerdown', () => {
+      if(relicSold) return;
+      if(st.gold < rp){ S('orb'); UI.toast('金币不足'); return; }
+      st.gold -= rp; relicSold = true;
+      st.relics.push(rid);
+      S('buff'); UI.banner('获得遗物 · ' + relic.name);
+      $('#shRelic').classList.add('sold'); refresh();
+    });
+  }
+    let purgeSold = false;
+  $('#shPurgeBuy').addEventListener('pointerdown', () => {
+    if(purgeSold) return;
+    if(st.gold < dp){ S('orb'); UI.toast('金币不足'); return; }
+    if(st.deck.length <= 5){ UI.toast('火种尚微 · 牌组至少保留 5 张'); return; }
+    S('click');
+    this.select({ title:'净 化 · 选择移除的牌', cards: st.deck.slice(), onPick: c => {
+      purgeSold = true; st.gold -= dp; S('coin');
+      $('#shPurge').classList.add('sold'); refresh();
+      st.deck.splice(st.deck.indexOf(c), 1);
+      S('page'); UI.toast('已净化 · ' + CARDS[c.key].name);
+      UI.show('screen-shop');
+    }, onCancel: () => UI.show('screen-shop') });
+  });
+  refresh();
+  $('#shLeave').addEventListener('pointerdown', () => MapSys.finish());
+},
   /* ---- 结算 ---- */
   over(win){ 
     const st = Game.state; let trophy = null; if(win && Battle.kind === 'boss'){ trophy = Relics.pick('rare'); st.relics.push(trophy.id); }
@@ -148,10 +219,8 @@ async reward(){ const st = Game.state;
         <button class="btn primary" id="ovBack">重　燃</button>
       </div>`;
     UI.show('screen-over');
-    S(win ? 'win' : 'lose');
-    SaveSys.clear('auto');          // 通关/死亡后自动存档作废
+   S(win ? 'win' : 'lose'); RunLog.record({ win, floor: MapSys.floor(), kills: st.kills, dmg: st.dmgTotal, gold: st.gold }); SaveSys.clear('auto');          // 通关/死亡后自动存档作废
     Game.state = null;              // 主菜单"继续旅途"随之隐藏
-
     if(win){
       setTimeout(()=> FX.burst(innerWidth/2, innerHeight*.38, 70), 300);
       setTimeout(()=> FX.burst(innerWidth/2, innerHeight*.3, 50), 700);
@@ -223,7 +292,7 @@ codex(){
       <div class="cx-tabs">
         <button class="btn ghost sm cx-tab" data-t="cards">卡 牌</button>
         <button class="btn ghost sm cx-tab" data-t="relics">遗 物</button>
-        <button class="btn ghost sm cx-tab" data-t="foes">敌 人</button>
+        <button class="btn ghost sm cx-tab" data-t="foes">敌 人</button><button class="btn ghost sm cx-tab" data-t="runs">远征录</button>
       </div>
       <div class="cx-body" id="cxBody"></div>
     </div>`;
@@ -271,8 +340,19 @@ codex(){
       : `<div class="cx-r-ic cx-q">?</div><span class="cx-unk">尚未获得</span>`;
     grid.appendChild(cell);
   });
-} else {
-  body.innerHTML = `<div class="cx-hint">击败敌人后解锁档案——未遭遇者，只余一个谜</div><div class="cx-grid cx-foes"></div>`;
+} else if(tab === 'runs'){
+  const runs = RunLog.all(), wins = runs.filter(r=>r.win).length;
+  body.innerHTML = `<div class="cx-hint">远征 ${runs.length} 次 · 功成 ${wins} 次</div><div class="cx-runs"></div>`;
+  const list = body.querySelector('.cx-runs');
+  if(!runs.length) list.innerHTML = '<div class="cx-run-hint">灰烬尚无足迹 —— 第一次远征结束后，这里会落下第一笔记录</div>';
+  runs.forEach(r => {
+    const d = new Date(r.t);
+    const row = document.createElement('div');
+    row.className = 'cx-run' + (r.win ? ' win' : '');
+    row.innerHTML = `<span class="cx-run-date">${d.getMonth()+1}.${d.getDate()}</span><b>${r.win ? '远征功成' : '殁于第 ' + r.floor + ' 层'}</b><span class="cx-run-stat"><i>${Icon.get('swords')}${r.kills}</i><i>${Icon.get('sword')}${r.dmg}</i><i>${Icon.get('coin')}${r.gold}</i></span>`;
+    list.appendChild(row);
+  });
+} else { body.innerHTML = `<div class="cx-hint">击败敌人后解锁档案——未遭遇者，只余一个谜</div><div class="cx-grid cx-foes"></div>`;
       const grid = body.querySelector('.cx-grid');
       const seenF = cxLoad();
       ['crow','golem','shade','overlord','spider','magma','boss'].forEach(k => {
@@ -321,3 +401,11 @@ function cxLoad(){ try{ const d = JSON.parse(localStorage.getItem(CXKEY)); retur
 function cxSave(d){ try{ localStorage.setItem(CXKEY, JSON.stringify(d)); }catch(e){} }
 function cxNote(st, foe){ if(!st) return; const d = cxLoad(); let ch = false; (st.relics||[]).forEach(id => { if(!d.relics.includes(id)){ d.relics.push(id); ch = true; } }); (st.deck||[]).forEach(c => { if(!d.cards.includes(c.key)){ d.cards.push(c.key); ch = true; } }); if(foe && !d.foes.includes(foe)){ d.foes.push(foe); ch = true; } if(ch) cxSave(d); }
 window.CXNOTE = cxNote;
+/* ===== v1.6 远征录（永久战绩，存最近 20 次）===== */
+const RUNKEY = 'ember_runs_v1';
+function runLoad(){ try{ const d = JSON.parse(localStorage.getItem(RUNKEY)); return Array.isArray(d) ? d : []; }catch(e){ return []; } }
+const RunLog = {
+  record(r){ const d = runLoad(); d.unshift({ t: Date.now(), win: !!r.win, floor: r.floor||0, kills: r.kills||0, dmg: r.dmg||0, gold: r.gold||0 }); if(d.length > 20) d.length = 20; try{ localStorage.setItem(RUNKEY, JSON.stringify(d)); }catch(e){} },
+  all(){ return runLoad(); }
+};
+window.RunLog = RunLog;
