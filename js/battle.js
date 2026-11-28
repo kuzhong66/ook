@@ -48,12 +48,11 @@ const Battle = {
     const def = kind === 'boss' ? ENEMIES.boss : kind === 'elite' ? pick([ENEMIES.overlord, ENEMIES.spider, ENEMIES.magma]) : pick([ENEMIES.crow, ENEMIES.golem, ENEMIES.shade]); this.kind = kind;
     this.g = {
       kind, floor: MapSys.floor(), def,
-      enemy: { def, hp:def.hp, maxHp:def.hp, block:0, vuln:0, weak:0, turn:0, pending:def.move(0) },
+      enemy: { def, hp:def.hp, maxHp:def.hp, block:0, vuln:0, weak:0, vulnNew:0, weakNew:0, turn:0, pending:def.move(0) },
       hp: st.hp, maxHp: st.maxHp,
       energy:3, maxE:3 + ((st.relics||[]).includes('core') ? 1 : 0), block:0, vuln:0, weak:0, tmpStr:0,
       hand:[], discard:[], draw: shuffle(st.deck.map(c => ({...c}))),
-      turn:0, busy:true, sel:null, stats:{ dmg:0 }
-    };
+      turn:0, busy:true, sel:null, stats:{ dmg:0 }, played:0, energyDebt:0, endLose:0, silverUsed:false }
     this._pA = this._pE = undefined; this._ashenUsed = false;
     this.renderStatic();
     UI.show('screen-battle');
@@ -180,7 +179,7 @@ const Battle = {
     if(g.busy || g.sel !== c.uid) return;
     g.busy = true; g.sel = null;
     this.tip(''); this.fieldCls('');
-    g.energy -= d.cost;
+    g.energy -= d.cost; g.played++;
     const idx = g.hand.indexOf(c);
     g.hand.splice(idx, 1);
     const w = $(`#hand [data-uid="${c.uid}"]`);
@@ -193,7 +192,10 @@ const Battle = {
     await sleep(150);
     await d.play(this, c);
     if(!d.exhaust) g.discard.push(c);
-    this.updateAll();
+const rels = Game.state.relics || [];
+if(rels.includes('fireletter') && g.played === 4){ g.energy += 1; S('buff'); const r = $('#eOrb').getBoundingClientRect(); UI.float(r.left + r.width/2, r.top - 6, '连烟火信 · +1 能量', 'f-block'); }
+if(rels.includes('silverwage') && d.cost === 0 && !g.silverUsed){ g.silverUsed = true; await this.draw(1); }
+this.updateAll();
     if(g.enemy.hp <= 0){ await this.winSequence(); return }
     g.busy = false;
   },
@@ -214,6 +216,7 @@ const Battle = {
   async vuln(n){
     const g = this.g;
     g.enemy.vuln += n;
+    g.enemy.vulnNew = (g.enemy.vulnNew||0) + n;
     S('debuff');
     const p = unitCenter('#enemyUnit');
     UI.float(p.x, p.y, '易伤 +' + n, 'f-debuff');
@@ -223,6 +226,7 @@ const Battle = {
   async weak(n){
     const g = this.g;
     g.enemy.weak += n;
+    g.enemy.weakNew = (g.enemy.weakNew||0) + n;
     S('debuff');
     const p = unitCenter('#enemyUnit');
     UI.float(p.x, p.y, '虚弱 +' + n, 'f-debuff');
@@ -256,11 +260,11 @@ const Battle = {
   },
 
   /* ---- 回合流程 ---- */
-async startPlayerTurn(){ const g = this.g; const rel = Game.state.relics || []; g.block = (rel.includes('wisp') ? 2 : 0) + (g.turn === 0 && rel.includes('aegis') ? 8 : 0); if(g.block > 0){ S('block'); const p = unitCenter('#allyUnit'); UI.float(p.x, p.y - 20, '+' + g.block, 'f-block'); } g.energy = g.maxE; this.updateAll();
+async startPlayerTurn(){ const g = this.g; const rel = Game.state.relics || []; g.block = (rel.includes('wisp') ? 2 : 0) + (g.turn === 0 && rel.includes('aegis') ? 8 : 0); if(g.block > 0){ S('block'); const p = unitCenter('#allyUnit'); UI.float(p.x, p.y - 20, '+' + g.block, 'f-block'); } g.energy = g.maxE; if(g.energyDebt){ g.energy = Math.max(0, g.energy - g.energyDebt); const or = $('#eOrb').getBoundingClientRect(); UI.float(or.left + or.width/2, or.top - 6, '借薪 · 能量 -' + g.energyDebt, 'f-hurt'); g.energyDebt = 0; } g.played = 0; g.silverUsed = false; this.updateAll();
     if(g.turn > 0) await UI.banner('你的回合');
     g.turn++;
     $('#endTurnBtn').classList.remove('dim');
-    await this.draw(5);
+    await this.draw((Game.state.relics||[]).includes('quill') ? 6 : 5);
     g.busy = false;
   },
 
@@ -270,10 +274,13 @@ async startPlayerTurn(){ const g = this.g; const rel = Game.state.relics || []; 
     g.busy = true;
     g.sel = null; this.tip(''); this.fieldCls('');
     g.discard.push(...g.hand.splice(0));
-    this.renderHand();
-    g.tmpStr = 0;
-    g.vuln = Math.max(0, g.vuln-1);
-    g.weak = Math.max(0, g.weak-1);
+   this.renderHand(); if(g.endLose){ await this.loseHp(g.endLose); g.endLose = 0; } g.tmpStr = 0;
+ g.vuln = Math.max(0, g.vuln-1); g.weak = Math.max(0, g.weak-1);
+const e0 = g.enemy; /* v1.6 敌方负面延时：本回合新挂的层数，下个回合结束后才开扣 */
+if((e0.vulnNew||0) < e0.vuln) e0.vuln = Math.max(e0.vulnNew||0, e0.vuln-1);
+e0.vulnNew = 0;
+if((e0.weakNew||0) < e0.weak) e0.weak = Math.max(e0.weakNew||0, e0.weak-1);
+e0.weakNew = 0;
     $('#endTurnBtn').classList.add('dim');
     await sleep(280);
     await UI.banner('敌方回合');
@@ -287,16 +294,8 @@ async startPlayerTurn(){ const g = this.g; const rel = Game.state.relics || []; 
       UI.float(p.x, p.y - 16, '+' + m.n, 'f-block');
       const eu = $('#enemyUnit');
       eu.classList.remove('blk-hit'); void eu.offsetWidth; eu.classList.add('blk-hit');
-    }
-    else if(m.t === 'weak'){
-      g.weak += m.n;
-      S('debuff');
-      const p = unitCenter('#allyUnit');
-      UI.float(p.x, p.y, '虚弱 +' + m.n, 'f-debuff');
-    }
-      else if(m.t === 'vuln'){ g.weak += m.n; S('debuff'); const p = unitCenter('#allyUnit'); UI.float(p.x, p.y, '易伤 +' + m.n, 'f-debuff');
-    }
-    else if(m.t === 'charge'){
+    } 
+    else if(m.t === 'weak'){ g.weak += m.n; S('debuff'); const p = unitCenter('#allyUnit'); UI.float(p.x, p.y, '虚弱 +' + m.n, 'f-debuff'); } else if(m.t === 'vuln'){ g.vuln += m.n; S('debuff'); const p = unitCenter('#allyUnit'); UI.float(p.x, p.y, '易伤 +' + m.n, 'f-debuff'); } else if(m.t === 'charge'){
       S('charge');
       const bw = $('#enemyUnit .bwrap');
       bw.classList.add('charging');
@@ -306,10 +305,7 @@ async startPlayerTurn(){ const g = this.g; const rel = Game.state.relics || []; 
     this.updateAll();
     if(g.hp <= 0){ await this.loseSequence(); return }
     await sleep(320);
-    e.turn++;
-    e.vuln = Math.max(0, e.vuln-1);
-    e.weak = Math.max(0, e.weak-1);
-    e.pending = e.def.move(e.turn);
+    e.turn++; e.pending = e.def.move(e.turn);
     this.updateAll();
     await this.startPlayerTurn();
   },
