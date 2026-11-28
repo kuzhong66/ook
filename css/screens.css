@@ -1,0 +1,160 @@
+/* ============ 地图 ============ */
+.map-head{position:absolute;top:0;left:0;right:0;height:clamp(44px,7vh,58px);display:flex;align-items:center;padding:0 2.4vw;gap:2vw;background:linear-gradient(180deg,rgba(12,9,7,.9),rgba(12,9,7,.4) 80%,transparent);z-index:5}
+.mh-l span{font-size:clamp(13px,2.2vh,17px);font-weight:700;letter-spacing:.3em;color:var(--bone)}
+.mh-c{font-size:clamp(11px,1.8vh,14px);color:var(--dim);letter-spacing:.25em}
+.mh-r{margin-left:auto;display:flex;align-items:center;gap:1.8vh}
+.mh-stat{display:inline-flex;align-items:center;gap:.5vh;font-size:clamp(12px,2vh,15px);color:var(--bone)}
+.mh-stat [data-ic]{color:var(--dim)}
+.map-body{position:absolute;inset:clamp(44px,7vh,58px) 0 0 0;display:flex;align-items:center;justify-content:center}
+#mapSvg{width:100%;height:100%}
+.medge{fill:none;stroke-width:2.4;animation:edgeIn .7s backwards}
+.medge.off{stroke:#2b2216}
+.medge.on{stroke:#7a5a33}
+.medge.open{stroke:var(--ember);stroke-dasharray:.09 .07;animation:edgeIn .7s backwards,edgeFlow 1.1s linear infinite;filter:drop-shadow(0 0 4px rgba(255,122,47,.5))}
+@keyframes edgeIn{from{opacity:0}}
+@keyframes edgeFlow{to{stroke-dashoffset:-.32}}
+.mnode{cursor:default}
+.mn-in{animation:nodeIn .5s cubic-bezier(.3,1.5,.5,1) backwards;transform-box:fill-box;transform-origin:center}
+@keyframes nodeIn{from{transform:scale(0);opacity:0}}
+.mn-ring{fill:#161009;stroke:#4a3826;stroke-width:2}
+.mn-ic{color:#6d5c45}
+.mn-ic path{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mnode.avail{cursor:pointer}
+.mnode.avail .mn-ring{stroke:var(--ember);fill:#241608}
+.mnode.avail .mn-ic{color:var(--ember2)}
+.mnode.avail:hover .mn-ring{stroke:var(--ember2)}
+.mn-halo{fill:none;stroke:var(--ember);opacity:0;transform-box:fill-box;transform-origin:center}
+.mnode.avail .mn-halo{animation:haloPulse 1.7s ease-out infinite}
+@keyframes haloPulse{0%{opacity:.75;transform:scale(.72)}70%,100%{opacity:0;transform:scale(1.55)}}
+.mnode.cur .mn-ring{stroke:var(--gold);fill:#2a1c08}
+.mnode.cur .mn-ic{color:var(--gold)}
+.mn-dot{fill:var(--gold);filter:drop-shadow(0 0 6px rgba(227,176,75,.85));animation:curBreath 1.8s ease-in-out infinite}
+@keyframes curBreath{50%{opacity:.45}}
+.mnode.done .mn-ic{opacity:.28}
+.mnode.done .mn-ring{stroke:#332818;fill:#120d07}
+.mnode.t-boss .mn-ring{stroke-width:2.6}
+
+/* ============ 通用页面容器 ============ */
+.scr-narrow,.scr-wide{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.6vh;padding:4vh 4vw;text-align:center;animation:scrIn .5s cubic-bezier(.2,.9,.3,1)}
+@keyframes scrIn{from{opacity:0;transform:translateY(2vh)}}
+.scr-wide{justify-content:flex-start;padding-top:6vh;overflow:hidden}
+.rn-title{font-size:clamp(20px,4vh,32px);font-weight:900;letter-spacing:.45em;text-indent:.45em;color:var(--bone);text-shadow:0 0 2.4vh rgba(255,122,47,.3)}
+.rn-sub{font-size:clamp(11px,1.8vh,14px);color:var(--faint);letter-spacing:.3em}
+.rn-hint{font-size:clamp(12px,1.9vh,15px);color:var(--dim);letter-spacing:.2em}
+.rn-mark{opacity:.9}
+
+/* ============ 奖励 ============ */
+.rn-gold{display:flex;align-items:baseline;gap:1.4vh;margin-top:.6vh}
+.rn-gold [data-ic]{color:var(--gold);width:3.4vh;height:3.4vh;align-self:center}
+.rn-gold b{font-size:clamp(26px,5vh,40px);color:var(--gold);text-shadow:0 0 2vh rgba(227,176,75,.4)}
+.rn-gold span{font-size:clamp(11px,1.8vh,14px);color:var(--faint);letter-spacing:.2em}
+.rn-cards{display:flex;gap:2.6vw;margin:2vh 0 1vh}
+.rn-card,.sel-card{cursor:pointer}
+.rn-card:hover,.sel-card:hover{transform:translateY(-1.2vh);box-shadow:0 14px 34px rgba(0,0,0,.6),0 0 18px rgba(255,122,47,.12)}
+.rn-card.pop{animation:cardPop .5s cubic-bezier(.2,1.3,.4,1) backwards}
+@keyframes cardPop{from{opacity:0;transform:translateY(4vh) scale(.85)}}
+/* ===== v1.3 遗物样式 ===== */
+.rn-relic{display:flex;align-items:center;gap:12px;margin:10px auto 2px;padding:10px 14px;max-width:340px;border:1px solid rgba(255,190,90,.4);border-radius:12px;background:rgba(255,190,90,.08)}
+.rn-relic svg{width:30px;height:30px;flex:0 0 auto}
+.rn-relic .rr-txt{flex:1;text-align:left}
+.rn-relic .rr-txt b{display:block;font-size:14px;color:#ffd489}
+.rn-relic .rr-txt span{font-size:11px;opacity:.75}
+.rr-list{display:flex;flex-direction:column;gap:10px;max-height:46vh;overflow-y:auto;margin:8px 0}
+.relic-bag{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;background:rgba(8,6,4,.72)}
+/* ============ 篝火 ============ */
+.camp-opts{display:flex;gap:3vw;margin-top:2vh}
+.camp-opt{width:clamp(150px,30vh,240px);padding:3.4vh 2vh;border:1px solid var(--line2);border-radius:6px;background:rgba(24,17,11,.6);cursor:pointer;transition:transform .25s,border-color .25s,box-shadow .25s;animation:cardPop .5s cubic-bezier(.2,1.2,.4,1) backwards}
+.camp-opt:nth-child(2){animation-delay:.12s}
+.camp-opt:hover{transform:translateY(-1vh);border-color:var(--ember);box-shadow:0 12px 32px rgba(0,0,0,.55),0 0 20px rgba(255,122,47,.1)}
+.camp-opt .ic{width:6.4vh;height:6.4vh;color:var(--ember);margin:0 auto 1.6vh;filter:drop-shadow(0 0 10px rgba(255,122,47,.4))}
+.camp-opt h3{font-size:clamp(15px,2.5vh,20px);letter-spacing:.4em;text-indent:.4em;margin-bottom:.8vh}
+.camp-opt p{font-size:clamp(11px,1.8vh,14px);color:var(--dim)}
+
+/* ============ 选卡 ============ */
+.sel-grid{display:flex;flex-wrap:wrap;gap:2vh;justify-content:center;max-height:62vh;overflow-y:auto;padding:2vh;margin-top:1vh}
+
+/* ============ 结算 ============ */
+.ov-mark.win{filter:drop-shadow(0 0 18px rgba(227,176,75,.5))}
+.ov-mark.lose{filter:drop-shadow(0 0 18px rgba(160,60,50,.4));opacity:.8}
+.ov-mark.lose .mk-ring,.ov-mark.lose .mk-flame,.ov-mark.lose .mk-flame2,.ov-mark.lose .mk-base{stroke:#8a4a3a}
+.ov-title{font-size:clamp(30px,6.4vh,52px);font-weight:900;letter-spacing:.35em;text-indent:.35em}
+.ov-title.lose{color:var(--blood);text-shadow:0 0 3vh rgba(224,112,92,.3)}
+.ov-sub{font-size:clamp(12px,2vh,16px);color:var(--dim);letter-spacing:.15em}
+.ov-stats{display:flex;gap:4.5vw;margin:2.4vh 0 1vh}
+.ov-stat{display:flex;flex-direction:column;gap:.4vh;animation:cardPop .5s backwards}
+.ov-stat b{font-size:clamp(20px,4vh,32px);color:var(--ember2)}
+.ov-stat span{font-size:clamp(10px,1.7vh,13px);color:var(--faint);letter-spacing:.2em}
+
+/* ============ 查看牌堆 ============ */
+.vm-box{background:var(--panel);border:1px solid var(--line2);border-top:2px solid var(--ember);border-radius:6px;width:min(92vw,760px);max-height:82vh;display:flex;flex-direction:column;animation:boxIn .3s cubic-bezier(.2,1.2,.4,1);box-shadow:0 16px 60px rgba(0,0,0,.7)}
+.vm-box header{display:flex;align-items:center;gap:1.6vh;padding:1.8vh 2.4vh;border-bottom:1px solid var(--line)}
+.vm-box header b{font-size:clamp(15px,2.3vh,19px);letter-spacing:.3em}
+.vm-box header span{font-size:clamp(11px,1.8vh,14px);color:var(--faint)}
+.vm-box header .btn{margin-left:auto}
+.vm-grid{display:flex;flex-wrap:wrap;gap:1.8vh;justify-content:center;padding:2.4vh;overflow-y:auto;touch-action:pan-y}
+.vm-grid .card{--cw:clamp(84px,13vh,120px)}
+
+/* 点错路的引导闪烁 */
+.mnode.flash .mn-ring{animation:hintRing .8s ease}
+.mnode.flash .mn-ic{animation:hintIc .8s ease}
+@keyframes hintRing{30%{stroke:var(--ember2);fill:#31200a}}
+@keyframes hintIc{30%{color:var(--ember2)}}
+/* ===== v1.4 结算页比例压缩 ===== */
+.ov-mark svg{width:clamp(56px,10vh,88px);height:clamp(56px,10vh,88px)}
+.ov-title{font-size:clamp(22px,4.4vh,36px)}
+.ov-sub{font-size:clamp(11px,1.7vh,14px)}
+.ov-stats{margin:1.4vh 0 .4vh}
+.ov-stat{gap:.2vh}
+.ov-stat b{font-size:clamp(15px,3vh,23px)}
+.ov-stat span{font-size:clamp(9px,1.4vh,11px)}
+.ov-relic{padding:6px 10px;margin:4px auto 0;max-width:300px}
+.ov-relic svg{width:22px;height:22px}
+.ov-relic .rr-txt b{font-size:12px}
+.ov-relic .rr-txt span{font-size:10px}
+.scr-narrow{justify-content:safe center;overflow-y:auto}
+/* ===== v1.4 锻造确认预览 ===== */
+.forge-box{min-width:min(84vw,470px)}
+.forge-cmp{display:flex;align-items:center;justify-content:center;gap:2.6vw;margin:1.8vh 0 2.2vh}
+.forge-side{display:flex;flex-direction:column;align-items:center;gap:1vh}
+.forge-lab{font-size:clamp(11px,1.8vh,14px);letter-spacing:.3em;color:var(--faint)}
+.forge-side .card{--cw:clamp(84px,14.5vh,118px)}
+.forge-arrow{font-size:clamp(20px,3.6vh,30px);color:var(--ember2);text-shadow:0 0 12px rgba(255,122,47,.5)}
+/* ===== v1.5 图鉴 ===== */
+.cx-wrap{position:fixed;inset:0;z-index:900;background:rgba(10,7,4,.92);display:flex;align-items:center;justify-content:center;padding:2vh 3vw;overflow-y:auto}
+.cx-box{width:min(94vw,760px);max-height:92vh;display:flex;flex-direction:column;background:#16110c;border:1px solid rgba(255,180,110,.16);border-radius:14px;padding:2vh 3vw;box-shadow:0 12px 60px rgba(0,0,0,.6)}
+.cx-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.4vh}
+.cx-title{font-size:clamp(18px,3vh,26px);letter-spacing:.45em;color:#f2e6d0}
+.cx-tabs{display:flex;gap:8px;margin-bottom:1.6vh}
+.cx-tab.on{border-color:var(--ember2,#ff7a2f);color:var(--ember2,#ff7a2f)}
+.cx-body{overflow-y:auto;min-height:0;flex:1;padding-right:4px}
+.cx-hint{font-size:clamp(10px,1.6vh,13px);color:var(--faint,#9a8f80);letter-spacing:.14em;margin-bottom:1.4vh}
+.cx-grid{display:grid;gap:1.8vh 2.2vw}
+.cx-cards{grid-template-columns:repeat(auto-fill,minmax(118px,1fr));justify-items:center}
+.cx-card{display:flex;flex-direction:column;align-items:center;gap:.8vh;cursor:pointer}
+.cx-card .card{--cw:clamp(86px,13.5vh,112px)}
+.cx-cap{font-size:clamp(9px,1.5vh,12px);letter-spacing:.12em;color:var(--ember2,#ff7a2f)}
+.cx-cap.dim{color:var(--faint,#9a8f80)}
+.cx-relics{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+.cx-relic{display:flex;flex-direction:column;align-items:center;text-align:center;gap:.7vh;padding:1.8vh 1.2vw;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(255,255,255,.03)}
+.cx-relic b{font-size:clamp(12px,1.9vh,15px);color:#f2e6d0;letter-spacing:.1em}
+.cx-relic span{font-size:clamp(10px,1.6vh,12px);color:var(--faint,#9a8f80);line-height:1.55}
+.cx-r-ic svg{width:26px;height:26px}
+.cx-relic.cx-locked{opacity:.4;filter:grayscale(1)}
+.cx-foes{grid-template-columns:1fr}
+.cx-foe{display:flex;align-items:center;gap:2.6vw;padding:1.5vh 1.5vw;border:1px solid rgba(255,255,255,.08);border-radius:10px;background:rgba(255,255,255,.02)}
+.cx-f-body{flex:0 0 auto;width:clamp(76px,15vh,120px)}
+.cx-f-body .bwrap{width:100%}
+.cx-f-body svg{width:100%;height:auto;display:block}
+.cx-f-info{flex:1;min-width:0}
+.cx-f-name{display:flex;align-items:center;gap:8px;font-size:clamp(14px,2.2vh,18px);color:#f2e6d0;letter-spacing:.1em}
+.cx-tag{font-style:normal;font-size:clamp(9px,1.4vh,11px);padding:2px 9px;border-radius:99px;border:1px solid;letter-spacing:.2em}
+.tg-norm{color:#b9ad9d;border-color:#b9ad9d}
+.tg-elite{color:#e0b64f;border-color:#e0b64f}
+.tg-boss{color:#e2543e;border-color:#e2543e}
+.cx-f-hp{font-size:clamp(11px,1.7vh,13px);color:var(--faint,#9a8f80);margin:.6vh 0}
+.cx-f-desc{font-size:clamp(11px,1.7vh,13px);color:#cfc3b0;line-height:1.65}
+/* ===== v1.5.1 图鉴解锁 ===== */
+.cx-q{font-size:clamp(28px,5vh,40px);font-weight:700;color:var(--faint,#9a8f80);line-height:1.1}
+.cx-unk{font-size:clamp(10px,1.6vh,12px);color:var(--faint,#9a8f80);letter-spacing:.14em}
+.cx-slot-q{width:clamp(86px,13.5vh,112px);height:clamp(122px,19vh,159px);display:flex;align-items:center;justify-content:center;font-size:clamp(30px,5.5vh,42px);font-weight:700;color:var(--faint,#9a8f80);border:1px dashed rgba(255,255,255,.18);border-radius:10px;background:rgba(255,255,255,.02)}
+.cx-f-q{display:flex;align-items:center;justify-content:center;font-size:clamp(30px,6vh,46px);font-weight:700;color:var(--faint,#9a8f80);border:1px dashed rgba(255,255,255,.15);border-radius:10px}
