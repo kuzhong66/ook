@@ -6,7 +6,7 @@ const MapSys = {
     this.nodes = []; this.edges = [];
     const layout = [1,2,3,2,3,2,1];
     const types  = [['fight'],['fight','fight'],['fight','camp','fight'],
-                    ['fight','event','fight'],['camp','elite','fight'],['fight','elite'],['boss']];
+                    ['fight','event','fight'],['camp','elite', Math.random()<.5?'shop':'fight'],['fight', Math.random()<.5?'shop':'elite'],['boss']];
     let uid = 0;
     layout.forEach((n, c) => {
       const colNodes = [];
@@ -32,6 +32,10 @@ const MapSys = {
         });
       }
     });
+    if(!this.nodes.some(n => n.type === 'shop')){
+  const cand = this.nodes.find(n => n.col === 6 && n.row === 1) || this.nodes.find(n => n.col === 5 && n.row === 2);
+  if(cand) cand.type = 'shop';
+}
     this.pos = this.nodes[0].id;
     this.done = new Set();
     this.pending = null;
@@ -55,12 +59,12 @@ const MapSys = {
     let ns = '';
     this.nodes.forEach((n, i) => {
       const st = n.id === this.pos ? 'cur' : avail.includes(n.id) ? 'avail' : this.done.has(n.id) ? 'done' : 'lock';
-      ns += `<g class="mnode ${st}" data-id="${n.id}" transform="translate(${n.x},${n.y})">
+            ns += `<g class="mnode ${st}" data-id="${n.id}" transform="translate(${n.x},${n.y})">
         <g class="mn-in" style="animation-delay:${i*45}ms">
-          <circle class="mn-halo" r="30"/>
-          <circle class="mn-ring" r="20"/>
-          <g class="mn-ic" transform="translate(-11,-11) scale(0.92)">${Icon.raw(NTYPE[n.type])}</g>
-          ${st==='cur' ? '<circle class="mn-dot" r="5"/>' : ''}
+          <circle class="mn-halo" r="38"/>
+          <circle class="mn-ring" r="26"/>
+          <g class="mn-ic" transform="translate(-14,-14) scale(1.18)">${Icon.raw(NTYPE[n.type])}</g>
+          ${st==='cur' ? '<circle class="mn-dot" r="6"/>' : ''}
         </g></g>`;
     });
     svg.innerHTML = edges + ns;
@@ -99,8 +103,7 @@ const MapSys = {
     }
     await UI.wipe(()=>{
       if(n.type === 'fight' || n.type === 'elite' || n.type === 'boss') Battle.start(n.type);
-      else if(n.type === 'camp') Screens.camp();
-    });
+    else if(n.type === 'camp') Screens.camp(); else if(n.type === 'shop') Screens.shop(); });
   },
 
   /* 所有节点（战斗/篝火/事件）回地图的唯一出口 —— 自动存档挂在这里 */
